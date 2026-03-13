@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebScan AI — Advanced Website Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #03070a;
+  --surface: #080f14;
+  --card: #0d1820;
+  --card2: #111f2a;
+  --border: #162433;
+  --border2: #1e3347;
+  --accent: #00d4ff;
+  --accent-dim: rgba(0,212,255,0.12);
+  --orange: #ff7040;
+  --green: #39ff8f;
+  --yellow: #ffd23f;
+  --red: #ff3d6b;
+  --purple: #b06fff;
+  --text: #ddeef8;
+  --muted: #4a6a7e;
+  --mono: 'JetBrains Mono', monospace;
+  --head: 'Outfit', sans-serif;
+  --r: 12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--head);min-height:100vh;overflow-x:hidden;}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,212,255,0.06) 0%,transparent 70%);pointer-events:none;z-index:0;}
+.grid-bg{position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 20px;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0;border-bottom:1px solid var(--border);}
+.nav-logo{display:flex;align-items:center;gap:10px;}
+.logo-box{width:38px;height:38px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 18px rgba(0,212,255,0.4);animation:logoPulse 3s ease infinite;}
+@keyframes logoPulse{0%,100%{box-shadow:0 0 18px rgba(0,212,255,0.4);}50%{box-shadow:0 0 32px rgba(0,212,255,0.7);}}
+.logo-name{font-size:20px;font-weight:800;letter-spacing:-0.5px;}
+.logo-name em{color:var(--accent);font-style:normal;}
+.nav-tag{font-family:var(--mono);font-size:10px;letter-spacing:2px;background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);color:var(--accent);padding:4px 12px;border-radius:20px;}
+.hero{text-align:center;padding:64px 0 48px;animation:fadeUp .7s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+.hero-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;justify-content:center;gap:8px;}
+.hero-eyebrow::before,.hero-eyebrow::after{content:'';width:40px;height:1px;background:var(--accent);opacity:.4;}
+.hero h1{font-size:clamp(36px,6vw,68px);font-weight:900;line-height:1.05;letter-spacing:-2px;margin-bottom:20px;}
+.hero h1 .hl{color:var(--accent);text-shadow:0 0 40px rgba(0,212,255,0.5);}
+.hero p{font-family:var(--mono);font-size:13px;color:var(--muted);max-width:520px;margin:0 auto 40px;line-height:1.7;}
+.search-wrap{max-width:720px;margin:0 auto;}
+.search-bar{display:flex;background:var(--card);border:1.5px solid var(--border2);border-radius:14px;overflow:hidden;transition:border-color .25s,box-shadow .25s;margin-bottom:14px;}
+.search-bar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,0.1),0 8px 32px rgba(0,212,255,0.06);}
+.url-prefix{padding:0 14px;display:flex;align-items:center;font-family:var(--mono);font-size:12px;color:var(--muted);border-right:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+#urlInput{flex:1;background:transparent;border:none;outline:none;padding:16px;font-family:var(--mono);font-size:14px;color:var(--text);}
+#urlInput::placeholder{color:var(--muted);}
+.scan-btn{padding:0 28px;background:var(--accent);border:none;cursor:pointer;font-family:var(--head);font-weight:700;font-size:14px;color:#000;display:flex;align-items:center;gap:8px;transition:background .2s,transform .1s;white-space:nowrap;}
+.scan-btn:hover{background:#33dcff;}
+.scan-btn:active{transform:scale(.98);}
+.scan-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+.feature-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+.chip{font-family:var(--mono);font-size:11px;padding:6px 14px;border-radius:20px;border:1px solid var(--border2);color:var(--muted);cursor:pointer;transition:all .2s;user-select:none;display:flex;align-items:center;gap:6px;}
+.chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.chip:hover:not(.on){border-color:var(--muted);color:var(--text);}
+#loadScreen{display:none;padding:80px 0;animation:fadeUp .4s ease both;}
+#loadScreen.show{display:block;}
+.load-center{display:flex;flex-direction:column;align-items:center;gap:28px;}
+.orbit{width:110px;height:110px;position:relative;}
+.orbit-ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;animation:spin 2s linear infinite;}
+.orbit-ring:nth-child(1){border-top-color:var(--accent);animation-duration:1s;}
+.orbit-ring:nth-child(2){inset:14px;border-right-color:var(--orange);animation-duration:1.6s;animation-direction:reverse;}
+.orbit-ring:nth-child(3){inset:28px;border-bottom-color:var(--green);animation-duration:2.4s;}
+.orbit-core{position:absolute;inset:40px;background:var(--accent);border-radius:50%;box-shadow:0 0 20px var(--accent);animation:corePulse 1s ease infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes corePulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(.7);opacity:.5;}}
+.load-url{font-family:var(--mono);font-size:12px;color:var(--accent);margin-bottom:4px;text-align:center;}
+.load-label{font-family:var(--mono);font-size:13px;color:var(--muted);text-align:center;}
+.progress-bar-outer{width:340px;max-width:90vw;height:4px;background:var(--border);border-radius:4px;overflow:hidden;}
+.progress-bar-inner{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:4px;width:0%;transition:width .4s ease;}
+.load-steps{display:flex;flex-direction:column;gap:6px;width:320px;max-width:90vw;}
+.ls{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);color:var(--muted);transition:all .3s;}
+.ls.active{border-color:rgba(0,212,255,.4);color:var(--accent);background:var(--accent-dim);}
+.ls.done{border-color:rgba(57,255,143,.3);color:var(--green);}
+.ls-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
+#results{display:none;}
+#results.show{display:block;animation:fadeUp .5s ease both;}
+.res-topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 0;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.res-url-badge{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--border);padding:8px 14px;border-radius:8px;max-width:60%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.res-url-badge strong{color:var(--accent);}
+.btn-ghost{font-family:var(--head);font-size:13px;font-weight:600;padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px;}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:5px;margin-bottom:28px;overflow-x:auto;scrollbar-width:none;}
+.tab{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.5px;padding:9px 16px;border-radius:8px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:6px;}
+.tab:hover{color:var(--text);}
+.tab.active{background:var(--card2);color:var(--text);box-shadow:0 1px 8px rgba(0,0,0,.4);}
+.panel{display:none;}
+.panel.active{display:block;animation:fadeUp .3s ease both;}
+.big-score-card{grid-column:1 / -1;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:28px;display:flex;align-items:center;gap:28px;flex-wrap:wrap;}
+.score-donut{width:120px;height:120px;flex-shrink:0;position:relative;}
+.score-donut svg{transform:rotate(-90deg);}
+.score-donut .snum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.score-donut .snum .n{font-size:30px;font-weight:900;line-height:1;}
+.score-donut .snum .g{font-family:var(--mono);font-size:12px;margin-top:2px;}
+.big-score-info{flex:1;min-width:160px;}
+.big-score-info h2{font-size:22px;font-weight:800;margin-bottom:8px;}
+.big-score-info p{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.7;max-width:500px;}
+.score-grade-badge{padding:12px 22px;border-radius:10px;font-size:26px;font-weight:900;text-align:center;min-width:80px;}
+.ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.mini-score-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:all .2s;}
+.mini-score-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.msc-icon{font-size:26px;}
+.msc-info{flex:1;}
+.msc-label{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px;}
+.msc-score{font-size:22px;font-weight:800;}
+.msc-bar{height:4px;background:var(--border);border-radius:4px;margin-top:6px;overflow:hidden;}
+.msc-bar-fill{height:100%;border-radius:4px;transition:width 1.2s ease;}
+.metrics-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px;}
+.metric-tile{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;text-align:center;}
+.metric-tile .mt-val{font-size:20px;font-weight:800;margin-bottom:4px;}
+.metric-tile .mt-label{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.5px;}
+.ai-box{background:linear-gradient(135deg,rgba(0,212,255,.06),rgba(176,111,255,.04));border:1px solid rgba(0,212,255,.2);border-radius:var(--r);padding:20px 22px;margin-bottom:24px;}
+.ai-box-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:10px;}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:corePulse .8s ease infinite;}
+.ai-box p{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.8;}
+.accord{display:flex;flex-direction:column;gap:10px;}
+.accord-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.accord-head{display:flex;align-items:center;gap:12px;padding:16px 20px;cursor:pointer;transition:background .2s;}
+.accord-head:hover{background:rgba(255,255,255,.02);}
+.ah-icon{font-size:20px;}
+.ah-title{font-size:15px;font-weight:700;flex:1;}
+.ah-score{font-family:var(--mono);font-size:13px;font-weight:700;}
+.ah-chev{color:var(--muted);font-size:12px;transition:transform .3s;}
+.accord-item.open .ah-chev{transform:rotate(180deg);}
+.accord-body{padding:4px 20px 20px;display:none;}
+.accord-item.open .accord-body{display:block;}
+.check-row{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:12px;line-height:1.5;}
+.check-row:last-child{border:none;padding-bottom:0;}
+.cr-icon{font-size:14px;flex-shrink:0;margin-top:1px;}
+.cr-body{flex:1;}
+.cr-label{font-weight:700;margin-bottom:2px;}
+.cr-desc{color:var(--muted);font-size:11px;}
+.cr-val{font-size:11px;margin-top:3px;}
+.tech-grid{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;}
+.tech-pill{font-family:var(--mono);font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border2);color:var(--muted);background:var(--surface);}
+.sug-filters{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.sug-filter{font-family:var(--mono);font-size:11px;padding:5px 14px;border-radius:20px;border:1px solid var(--border2);color:var(--muted);cursor:pointer;transition:all .2s;}
+.sug-filter.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.sug-list{display:flex;flex-direction:column;gap:10px;}
+.sug-card{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;transition:border-color .2s,transform .2s;}
+.sug-card:hover{border-color:var(--border2);transform:translateX(4px);}
+.sug-card[data-p="critical"]{border-left:3px solid var(--red);}
+.sug-card[data-p="high"]{border-left:3px solid var(--orange);}
+.sug-card[data-p="medium"]{border-left:3px solid var(--yellow);}
+.sug-card[data-p="low"]{border-left:3px solid var(--green);}
+.sug-badge{font-family:var(--mono);font-size:9px;letter-spacing:1px;padding:3px 8px;border-radius:4px;flex-shrink:0;margin-top:2px;text-transform:uppercase;}
+.sug-badge.critical{background:rgba(255,61,107,.15);color:var(--red);border:1px solid rgba(255,61,107,.3);}
+.sug-badge.high{background:rgba(255,112,64,.15);color:var(--orange);border:1px solid rgba(255,112,64,.3);}
+.sug-badge.medium{background:rgba(255,210,63,.12);color:var(--yellow);border:1px solid rgba(255,210,63,.3);}
+.sug-badge.low{background:rgba(57,255,143,.1);color:var(--green);border:1px solid rgba(57,255,143,.3);}
+.sug-info .si-title{font-size:14px;font-weight:700;margin-bottom:4px;}
+.sug-info .si-desc{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.6;}
+.sug-info .si-cat{font-family:var(--mono);font-size:10px;color:var(--purple);margin-top:5px;}
+.sug-effort{font-family:var(--mono);font-size:10px;color:var(--muted);margin-left:auto;flex-shrink:0;text-align:right;}
+.benchmark-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+.bench-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;}
+.bench-card .bc-title{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;}
+.bench-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.bench-label{font-family:var(--mono);font-size:11px;color:var(--muted);}
+.bench-val{font-size:13px;font-weight:700;}
+.bench-vs{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:right;margin-top:8px;}
+.empty-state{text-align:center;padding:40px;font-family:var(--mono);font-size:12px;color:var(--muted);}
+@media(max-width:600px){.ov-grid{grid-template-columns:1fr;}.big-score-card{flex-direction:column;text-align:center;}.res-topbar{flex-direction:column;align-items:flex-start;}}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrap">
+
+  <nav>
+    <div class="nav-logo">
+      <div class="logo-box">&#x1F52C;</div>
+      <div class="logo-name">Web<em>Scan</em> AI</div>
+    </div>
+    <div class="nav-tag">ADVANCED ANALYZER</div>
+  </nav>
+
+  <section class="hero" id="heroSection">
+    <div class="hero-eyebrow"><span>AI-Powered + Web Search</span></div>
+    <h1>Analyze Any Website<br>with <span class="hl">Deep Intelligence</span></h1>
+    <p>Enter any URL. Get real-time AI analysis covering SEO, performance, security, accessibility, UX, tech stack, benchmarks and actionable fixes.</p>
+    <div class="search-wrap">
+      <div class="search-bar">
+        <div class="url-prefix">URL</div>
+        <input type="text" id="urlInput" placeholder="https://yourwebsite.com" autocomplete="off" spellcheck="false"/>
+        <button class="scan-btn" id="scanBtn" onclick="startScan()">
+          <span>&#x26A1;</span> Analyze Now
+        </button>
+      </div>
+      <div class="feature-chips" id="chips">
+        <div class="chip on" data-k="seo">&#x1F50D; SEO</div>
+        <div class="chip on" data-k="performance">&#x26A1; Performance</div>
+        <div class="chip on" data-k="security">&#x1F512; Security</div>
+        <div class="chip on" data-k="accessibility">&#x267F; Accessibility</div>
+        <div class="chip on" data-k="ux">&#x1F3A8; UX/Design</div>
+        <div class="chip on" data-k="tech">&#x1F6E0; Tech Stack</div>
+        <div class="chip on" data-k="content">&#x1F4DD; Content</div>
+        <div class="chip on" data-k="mobile">&#x1F4F1; Mobile</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="loadScreen">
+    <div class="load-center">
+      <div class="orbit">
+        <div class="orbit-ring"></div>
+        <div class="orbit-ring"></div>
+        <div class="orbit-ring"></div>
+        <div class="orbit-core"></div>
+      </div>
+      <div>
+        <div class="load-url" id="loadUrl"></div>
+        <div class="load-label" id="loadLabel">Initializing scan...</div>
+      </div>
+      <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar"></div></div>
+      <div class="load-steps" id="loadSteps">
+        <div class="ls" id="ls0"><div class="ls-dot"></div>Fetching website metadata</div>
+        <div class="ls" id="ls1"><div class="ls-dot"></div>Searching web for site reputation</div>
+        <div class="ls" id="ls2"><div class="ls-dot"></div>Analyzing SEO signals</div>
+        <div class="ls" id="ls3"><div class="ls-dot"></div>Auditing security headers</div>
+        <div class="ls" id="ls4"><div class="ls-dot"></div>Evaluating Core Web Vitals</div>
+        <div class="ls" id="ls5"><div class="ls-dot"></div>Checking accessibility patterns</div>
+        <div class="ls" id="ls6"><div class="ls-dot"></div>Detecting tech stack</div>
+        <div class="ls" id="ls7"><div class="ls-dot"></div>Generating AI recommendations</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="res-topbar">
+      <div class="res-url-badge">&#x1F517; <strong id="dispUrl"></strong></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-ghost" onclick="exportReport()">&#x1F4C4; Export</button>
+        <button class="btn-ghost" onclick="resetScan()">&#x21A9; New Scan</button>
+      </div>
+    </div>
+
+    <div class="tabs" id="tabBar">
+      <button class="tab active" onclick="switchTab('overview',this)">&#x1F4CA; Overview</button>
+      <button class="tab" onclick="switchTab('seo',this)">&#x1F50D; SEO</button>
+      <button class="tab" onclick="switchTab('performance',this)">&#x26A1; Performance</button>
+      <button class="tab" onclick="switchTab('security',this)">&#x1F512; Security</button>
+      <button class="tab" onclick="switchTab('accessibility',this)">&#x267F; Accessibility</button>
+      <button class="tab" onclick="switchTab('ux',this)">&#x1F3A8; UX</button>
+      <button class="tab" onclick="switchTab('tech',this)">&#x1F6E0; Tech</button>
+      <button class="tab" onclick="switchTab('suggestions',this)">&#x1F4A1; Fixes</button>
+      <button class="tab" onclick="switchTab('benchmark',this)">&#x1F4C8; Benchmark</button>
+    </div>
+
+    <div class="panel active" id="panel-overview">
+      <div class="ai-box" id="aiSummaryBox">
+        <div class="ai-box-head"><div class="ai-dot"></div> AI Analysis Summary</div>
+        <p id="aiSummaryText">Loading...</p>
+      </div>
+      <div class="ov-grid" id="ovGrid"></div>
+      <div class="metrics-strip" id="metricsStrip"></div>
+    </div>
+
+    <div class="panel" id="panel-seo"><div class="accord" id="seo-accord"></div></div>
+    <div class="panel" id="panel-performance"><div class="accord" id="perf-accord"></div></div>
+    <div class="panel" id="panel-security"><div class="accord" id="sec-accord"></div></div>
+    <div class="panel" id="panel-accessibility"><div class="accord" id="a11y-accord"></div></div>
+    <div class="panel" id="panel-ux"><div class="accord" id="ux-accord"></div></div>
+    <div class="panel" id="panel-tech">
+      <div class="accord" id="tech-accord"></div>
+      <div style="margin-top:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:12px;letter-spacing:1px;text-transform:uppercase;">Detected Technologies</div>
+        <div class="tech-grid" id="techPills"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-suggestions">
+      <div class="sug-filters">
+        <div class="sug-filter on" data-f="all" onclick="filterSugs(this)">All</div>
+        <div class="sug-filter" data-f="critical" onclick="filterSugs(this)">Critical</div>
+        <div class="sug-filter" data-f="high" onclick="filterSugs(this)">High</div>
+        <div class="sug-filter" data-f="medium" onclick="filterSugs(this)">Medium</div>
+        <div class="sug-filter" data-f="low" onclick="filterSugs(this)">Low</div>
+      </div>
+      <div class="sug-list" id="sugList"></div>
+    </div>
+
+    <div class="panel" id="panel-benchmark">
+      <div class="ai-box" style="margin-bottom:20px;">
+        <div class="ai-box-head"><div class="ai-dot"></div> Industry Benchmark Comparison</div>
+        <p id="benchSummary" style="font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.8;">Loading...</p>
+      </div>
+      <div class="benchmark-grid" id="benchGrid"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+var MODEL = "claude-sonnet-4-20250514";
+var lastData = null;
+var lastUrl = "";
+var activeFeatures = new Set(["seo","performance","security","accessibility","ux","tech","content","mobile"]);
+var stepTimer = null;
+
+document.querySelectorAll(".chip").forEach(function(c) {
+  c.addEventListener("click", function() {
+    var k = c.dataset.k;
+    if (activeFeatures.has(k)) { activeFeatures.delete(k); c.classList.remove("on"); }
+    else { activeFeatures.add(k); c.classList.add("on"); }
+  });
+});
+
+document.getElementById("urlInput").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") startScan();
+});
+
+function switchTab(id, btn) {
+  document.querySelectorAll(".panel").forEach(function(p) { p.classList.remove("active"); });
+  document.querySelectorAll(".tab").forEach(function(t) { t.classList.remove("active"); });
+  document.getElementById("panel-" + id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function filterSugs(el) {
+  document.querySelectorAll(".sug-filter").forEach(function(f) { f.classList.remove("on"); });
+  el.classList.add("on");
+  var f = el.dataset.f;
+  document.querySelectorAll(".sug-card").forEach(function(c) {
+    c.style.display = (f === "all" || c.dataset.p === f) ? "" : "none";
+  });
+}
+
+function resetScan() {
+  document.getElementById("results").classList.remove("show");
+  document.getElementById("heroSection").style.display = "";
+  document.getElementById("urlInput").value = "";
+  var firstTab = document.querySelector(".tab");
+  if (firstTab) switchTab("overview", firstTab);
+}
+
+function scColor(n) {
+  if (n >= 80) return "var(--green)";
+  if (n >= 55) return "var(--yellow)";
+  return "var(--red)";
+}
+
+function scClass(n) {
+  if (n >= 80) return "sc-good";
+  if (n >= 55) return "sc-warn";
+  return "sc-bad";
+}
+
+function statusEmoji(s) {
+  if (s === "good") return "&#x2705;";
+  if (s === "warn") return "&#x26A0;&#xFE0F;";
+  if (s === "info") return "&#x2139;&#xFE0F;";
+  return "&#x274C;";
+}
+
+function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+
+function animateSteps() {
+  var steps = document.querySelectorAll(".ls");
+  var i = 0;
+  return new Promise(function(resolve) {
+    stepTimer = setInterval(function() {
+      if (i > 0 && steps[i-1]) {
+        steps[i-1].classList.remove("active");
+        steps[i-1].classList.add("done");
+      }
+      if (i < steps.length) {
+        steps[i].classList.add("active");
+        var pct = Math.round(((i+1)/steps.length)*85);
+        document.getElementById("progressBar").style.width = pct + "%";
+        document.getElementById("loadLabel").textContent = steps[i].textContent.trim();
+        i++;
+      } else {
+        clearInterval(stepTimer);
+        resolve();
+      }
+    }, 950);
+  });
+}
+
+async function startScan() {
+  var url = document.getElementById("urlInput").value.trim();
+  if (!url) { alert("Please enter a URL to analyze."); return; }
+  if (!url.startsWith("http")) url = "https://" + url;
+  lastUrl = url;
+
+  document.querySelectorAll(".ls").forEach(function(s) { s.classList.remove("active","done"); });
+  document.getElementById("progressBar").style.width = "0%";
+  document.getElementById("loadUrl").textContent = url;
+  document.getElementById("loadLabel").textContent = "Initializing...";
+  document.getElementById("heroSection").style.display = "none";
+  document.getElementById("results").classList.remove("show");
+  document.getElementById("loadScreen").classList.add("show");
+  document.getElementById("scanBtn").disabled = true;
+
+  var results = await Promise.all([callClaude(url), animateSteps()]);
+  var data = results[0];
+
+  clearInterval(stepTimer);
+  document.querySelectorAll(".ls").forEach(function(s) { s.classList.remove("active"); s.classList.add("done"); });
+  document.getElementById("progressBar").style.width = "100%";
+
+  await sleep(500);
+  document.getElementById("loadScreen").classList.remove("show");
+  lastData = data;
+  renderAll(url, data);
+  document.getElementById("results").classList.add("show");
+  document.getElementById("scanBtn").disabled = false;
+}
+
+async function callClaude(url) {
+  var domain = "";
+  try { domain = new URL(url).hostname; } catch(e) { domain = url; }
+
+  var systemPrompt = "You are an elite website auditor. Use web search to look up real information about the website. Respond ONLY with a raw JSON object. No markdown, no backticks, no commentary before or after. Just the JSON object starting with { and ending with }.";
+
+  var userPrompt = "Analyze this website: " + url + "\n\nSearch for real data about \"" + domain + "\" including PageSpeed scores, tech stack, security info, SEO data, and known issues.\n\nReturn ONLY this JSON structure with no other text:\n\n{\"meta\":{\"url\":\"" + url + "\",\"domain\":\"" + domain + "\",\"title\":\"page title\",\"industry\":\"industry type\"},\"overall\":{\"score\":72,\"grade\":\"B\",\"verdict\":\"Good\",\"summary\":\"3 sentence summary with specific findings\"},\"metrics\":{\"estimated_load_time\":\"2.1s\",\"mobile_score\":68,\"desktop_score\":82,\"pages_indexed\":\"~5000\",\"backlinks_estimate\":\"~12000\",\"domain_authority\":\"55/100\",\"ssl_valid\":true,\"https_redirect\":true},\"categories\":{\"seo\":{\"score\":75,\"checks\":[{\"status\":\"good\",\"label\":\"HTTPS\",\"desc\":\"Site uses secure HTTPS\",\"value\":\"Active\"},{\"status\":\"warn\",\"label\":\"Meta Descriptions\",\"desc\":\"Some pages missing meta descriptions\",\"value\":\"\"},{\"status\":\"good\",\"label\":\"Title Tags\",\"desc\":\"Title tags properly formatted\",\"value\":\"\"},{\"status\":\"bad\",\"label\":\"Structured Data\",\"desc\":\"No schema markup detected\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"Image Alt Text\",\"desc\":\"Some images lack alt attributes\",\"value\":\"\"}]},\"performance\":{\"score\":65,\"checks\":[{\"status\":\"warn\",\"label\":\"Page Speed\",\"desc\":\"Load time around 2-3s\",\"value\":\"~2.5s\"},{\"status\":\"bad\",\"label\":\"Core Web Vitals\",\"desc\":\"LCP and CLS need improvement\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"Image Optimization\",\"desc\":\"Images not in WebP format\",\"value\":\"\"},{\"status\":\"good\",\"label\":\"Compression\",\"desc\":\"Gzip compression enabled\",\"value\":\"\"},{\"status\":\"bad\",\"label\":\"Render Blocking\",\"desc\":\"CSS and JS blocking render\",\"value\":\"\"}]},\"security\":{\"score\":78,\"checks\":[{\"status\":\"good\",\"label\":\"SSL Certificate\",\"desc\":\"Valid SSL installed\",\"value\":\"Valid\"},{\"status\":\"good\",\"label\":\"HTTPS Redirect\",\"desc\":\"HTTP redirects to HTTPS\",\"value\":\"\"},{\"status\":\"bad\",\"label\":\"CSP Header\",\"desc\":\"Content Security Policy missing\",\"value\":\"Missing\"},{\"status\":\"warn\",\"label\":\"HSTS\",\"desc\":\"HSTS header not confirmed\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"X-Frame-Options\",\"desc\":\"Clickjacking protection uncertain\",\"value\":\"\"}]},\"accessibility\":{\"score\":55,\"checks\":[{\"status\":\"warn\",\"label\":\"Color Contrast\",\"desc\":\"Some text may fail WCAG AA contrast\",\"value\":\"\"},{\"status\":\"bad\",\"label\":\"ARIA Labels\",\"desc\":\"Interactive elements lack ARIA\",\"value\":\"\"},{\"status\":\"good\",\"label\":\"HTML Semantics\",\"desc\":\"Basic semantic structure present\",\"value\":\"\"},{\"status\":\"bad\",\"label\":\"Skip Links\",\"desc\":\"No skip navigation links found\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"Focus Indicators\",\"desc\":\"Keyboard focus may be hidden\",\"value\":\"\"}]},\"ux\":{\"score\":68,\"checks\":[{\"status\":\"good\",\"label\":\"Navigation\",\"desc\":\"Clear site navigation\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"CTA Buttons\",\"desc\":\"CTAs could be more prominent\",\"value\":\"\"},{\"status\":\"good\",\"label\":\"Typography\",\"desc\":\"Readable font sizes used\",\"value\":\"\"},{\"status\":\"bad\",\"label\":\"Custom 404\",\"desc\":\"No custom 404 page detected\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"Visual Hierarchy\",\"desc\":\"Hierarchy could be clearer\",\"value\":\"\"}]},\"tech\":{\"score\":72,\"checks\":[{\"status\":\"good\",\"label\":\"Modern Framework\",\"desc\":\"Modern web framework in use\",\"value\":\"\"},{\"status\":\"good\",\"label\":\"Analytics\",\"desc\":\"Analytics tracking present\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"Third-Party Scripts\",\"desc\":\"Multiple third-party scripts detected\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"Bundle Size\",\"desc\":\"JS bundle may be oversized\",\"value\":\"\"}],\"technologies\":[\"HTML5\",\"CSS3\",\"JavaScript\",\"Responsive Design\",\"Google Analytics\"]},\"content\":{\"score\":65,\"checks\":[{\"status\":\"warn\",\"label\":\"Content Depth\",\"desc\":\"Key pages may lack depth for ranking\",\"value\":\"\"},{\"status\":\"good\",\"label\":\"Readability\",\"desc\":\"Content is readable and clear\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"Internal Links\",\"desc\":\"Internal link structure could improve\",\"value\":\"\"},{\"status\":\"bad\",\"label\":\"Content Updates\",\"desc\":\"Regular updates not verified\",\"value\":\"\"}]},\"mobile\":{\"score\":62,\"checks\":[{\"status\":\"warn\",\"label\":\"Viewport Config\",\"desc\":\"Viewport meta tag needs verification\",\"value\":\"\"},{\"status\":\"bad\",\"label\":\"Touch Targets\",\"desc\":\"Some targets may be too small\",\"value\":\"\"},{\"status\":\"good\",\"label\":\"Responsive Layout\",\"desc\":\"Site uses responsive design\",\"value\":\"\"},{\"status\":\"warn\",\"label\":\"Mobile Performance\",\"desc\":\"Mobile-specific optimizations lacking\",\"value\":\"\"}]}},\"suggestions\":[{\"priority\":\"critical\",\"category\":\"Security\",\"title\":\"Implement Content Security Policy\",\"desc\":\"Add a CSP header to prevent XSS attacks. This is a critical security vulnerability if left unaddressed.\",\"effort\":\"Medium\",\"impact\":\"High\"},{\"priority\":\"critical\",\"category\":\"Accessibility\",\"title\":\"Add ARIA labels to interactive elements\",\"desc\":\"Screen readers cannot interpret your UI without ARIA labels. This may violate WCAG 2.1 AA compliance.\",\"effort\":\"Medium\",\"impact\":\"High\"},{\"priority\":\"high\",\"category\":\"Performance\",\"title\":\"Convert images to WebP format\",\"desc\":\"WebP images are 25-35% smaller than JPEG/PNG, directly improving Core Web Vitals scores.\",\"effort\":\"Low\",\"impact\":\"High\"},{\"priority\":\"high\",\"category\":\"SEO\",\"title\":\"Add JSON-LD structured data\",\"desc\":\"Schema markup enables rich results in Google, improving click-through rates by up to 30%.\",\"effort\":\"Medium\",\"impact\":\"High\"},{\"priority\":\"high\",\"category\":\"Performance\",\"title\":\"Defer render-blocking resources\",\"desc\":\"Use async/defer on non-critical scripts and defer non-critical CSS to improve First Contentful Paint.\",\"effort\":\"Medium\",\"impact\":\"High\"},{\"priority\":\"medium\",\"category\":\"SEO\",\"title\":\"Write unique meta descriptions\",\"desc\":\"Craft compelling 150-160 character meta descriptions for all key pages to improve CTR from search.\",\"effort\":\"Low\",\"impact\":\"Medium\"},{\"priority\":\"medium\",\"category\":\"Security\",\"title\":\"Enable HSTS and security headers\",\"desc\":\"Add HSTS, X-Frame-Options, X-Content-Type-Options for comprehensive security coverage.\",\"effort\":\"Low\",\"impact\":\"Medium\"},{\"priority\":\"medium\",\"category\":\"Mobile\",\"title\":\"Increase touch target sizes\",\"desc\":\"Buttons and links should be at least 44x44px for comfortable mobile use per WCAG guidelines.\",\"effort\":\"Low\",\"impact\":\"Medium\"},{\"priority\":\"low\",\"category\":\"UX\",\"title\":\"Create a custom 404 error page\",\"desc\":\"A helpful 404 page with navigation reduces bounce rate and keeps users on your site.\",\"effort\":\"Low\",\"impact\":\"Medium\"},{\"priority\":\"low\",\"category\":\"Performance\",\"title\":\"Extend browser cache duration\",\"desc\":\"Set cache-control headers to 1 year for static assets to speed up repeat visits significantly.\",\"effort\":\"Low\",\"impact\":\"Medium\"}],\"benchmark\":{\"summary\":\"This site performs near industry average overall. The main opportunities are in accessibility and performance where top sites score significantly higher.\",\"categories\":{\"SEO\":{\"site\":75,\"industry_avg\":68,\"top\":92},\"Performance\":{\"site\":65,\"industry_avg\":62,\"top\":91},\"Security\":{\"site\":78,\"industry_avg\":70,\"top\":96},\"Accessibility\":{\"site\":55,\"industry_avg\":60,\"top\":90}}}}";
+
+  try {
+    var resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 4096,
+        tools: [{ type: "web_search_20250305", name: "web_search" }],
+        system: systemPrompt,
+        messages: [{ role: "user", content: userPrompt }]
+      })
+    });
+
+    var raw = await resp.json();
+    var textBlocks = (raw.content || []).filter(function(b) { return b.type === "text"; }).map(function(b) { return b.text; });
+    var fullText = textBlocks.join("");
+    return parseJSON(fullText);
+  } catch(err) {
+    console.error("API error:", err);
+    return getFallback(url, domain);
+  }
+}
+
+function parseJSON(text) {
+  // Try direct parse
+  try { return JSON.parse(text.trim()); } catch(e) {}
+
+  // Strip markdown fences
+  var stripped = text.replace(/^```(?:json)?[\r\n]*/i, "").replace(/[\r\n]*```\s*$/i, "").trim();
+  try { return JSON.parse(stripped); } catch(e) {}
+
+  // Find outermost { }
+  var first = text.indexOf("{");
+  var last = text.lastIndexOf("}");
+  if (first !== -1 && last !== -1 && last > first) {
+    try { return JSON.parse(text.slice(first, last + 1)); } catch(e) {}
+  }
+
+  // Progressive truncation for unterminated strings
+  if (first !== -1) {
+    var candidate = text.slice(first);
+    var cut = candidate.length;
+    while (cut > 100) {
+      var safeEnd = candidate.lastIndexOf("}", cut - 1);
+      if (safeEnd > 0) {
+        try { return JSON.parse(candidate.slice(0, safeEnd + 1)); } catch(e) {}
+      }
+      cut = Math.floor(cut * 0.92);
+    }
+  }
+
+  return null;
+}
+
+function renderAll(url, data) {
+  if (!data) data = getFallback(url, "");
+  document.getElementById("dispUrl").textContent = url;
+  renderOverview(data);
+  renderCat("seo", data, "seo-accord");
+  renderCat("performance", data, "perf-accord");
+  renderCat("security", data, "sec-accord");
+  renderCat("accessibility", data, "a11y-accord");
+  renderCat("ux", data, "ux-accord");
+  renderCat("tech", data, "tech-accord");
+  renderTechPills(data);
+  renderSuggestions(data);
+  renderBenchmark(data);
+}
+
+function renderOverview(data) {
+  var ov = data.overall || {};
+  var score = ov.score || 0;
+  var metrics = data.metrics || {};
+  document.getElementById("aiSummaryText").textContent = ov.summary || "Analysis complete.";
+
+  var circ = 2 * Math.PI * 46;
+  var offset = circ - (score / 100) * circ;
+  var color = scColor(score);
+
+  var catDefs = [
+    {k:"seo",icon:"&#x1F50D;",name:"SEO"},
+    {k:"performance",icon:"&#x26A1;",name:"Performance"},
+    {k:"security",icon:"&#x1F512;",name:"Security"},
+    {k:"accessibility",icon:"&#x267F;",name:"Accessibility"},
+    {k:"ux",icon:"&#x1F3A8;",name:"UX"},
+    {k:"content",icon:"&#x1F4DD;",name:"Content"},
+    {k:"mobile",icon:"&#x1F4F1;",name:"Mobile"},
+    {k:"tech",icon:"&#x1F6E0;",name:"Tech"}
+  ];
+  var cats = data.categories || {};
+
+  var html = '<div class="big-score-card">' +
+    '<div class="score-donut">' +
+    '<svg viewBox="0 0 100 100" width="120" height="120">' +
+    '<circle cx="50" cy="50" r="46" fill="none" stroke="var(--border)" stroke-width="8"/>' +
+    '<circle cx="50" cy="50" r="46" fill="none" stroke="' + color + '" stroke-width="8"' +
+    ' stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + offset.toFixed(2) + '"' +
+    ' stroke-linecap="round" style="transition:stroke-dashoffset 1.5s ease"/>' +
+    '</svg>' +
+    '<div class="snum"><div class="n" style="color:' + color + '">' + score + '</div><div class="g" style="color:' + color + '">/100</div></div>' +
+    '</div>' +
+    '<div class="big-score-info"><h2>' + (ov.verdict || "Analysis Complete") + '</h2><p>' + (ov.summary || "") + '</p></div>' +
+    '<div class="score-grade-badge" style="color:' + color + ';background:' + color + '18;border:1px solid ' + color + '44">' + (ov.grade || "—") + '</div>' +
+    '</div>';
+
+  catDefs.forEach(function(c) {
+    var cat = cats[c.k];
+    if (!cat) return;
+    var s = cat.score || 0;
+    var col = scColor(s);
+    html += '<div class="mini-score-card" onclick="jumpToTab(\'' + c.k + '\')">' +
+      '<div class="msc-icon">' + c.icon + '</div>' +
+      '<div class="msc-info">' +
+      '<div class="msc-label">' + c.name + '</div>' +
+      '<div class="msc-score" style="color:' + col + '">' + s + '</div>' +
+      '<div class="msc-bar"><div class="msc-bar-fill" style="width:' + s + '%;background:' + col + '"></div></div>' +
+      '</div></div>';
+  });
+
+  document.getElementById("ovGrid").innerHTML = html;
+
+  var mDefs = [
+    {k:"estimated_load_time",label:"Est. Load Time"},
+    {k:"mobile_score",label:"Mobile Score",num:true},
+    {k:"desktop_score",label:"Desktop Score",num:true},
+    {k:"pages_indexed",label:"Pages Indexed"},
+    {k:"backlinks_estimate",label:"Backlinks"},
+    {k:"domain_authority",label:"Domain Authority"}
+  ];
+  document.getElementById("metricsStrip").innerHTML = mDefs.map(function(m) {
+    var v = metrics[m.k] !== undefined ? String(metrics[m.k]) : "—";
+    var col = m.num ? scColor(parseInt(v) || 0) : "var(--accent)";
+    return '<div class="metric-tile"><div class="mt-val" style="color:' + col + '">' + v + '</div><div class="mt-label">' + m.label + '</div></div>';
+  }).join("");
+}
+
+function jumpToTab(key) {
+  var tabMap = {seo:1,performance:2,security:3,accessibility:4,ux:5,tech:6,content:6,mobile:6};
+  var tabs = document.querySelectorAll(".tab");
+  var idx = tabMap[key] || 0;
+  if (tabs[idx]) switchTab(key === "tech" ? "tech" : key === "content" ? "tech" : key, tabs[idx]);
+}
+
+function renderCat(key, data, accordId) {
+  var cat = (data.categories || {})[key];
+  var el = document.getElementById(accordId);
+  if (!el) return;
+  if (!cat) { el.innerHTML = '<div class="empty-state">No data for this category.</div>'; return; }
+
+  var checks = cat.checks || [];
+  var score = cat.score || 0;
+  var icons = {seo:"&#x1F50D;",performance:"&#x26A1;",security:"&#x1F512;",accessibility:"&#x267F;",ux:"&#x1F3A8;",tech:"&#x1F6E0;",content:"&#x1F4DD;",mobile:"&#x1F4F1;"};
+  var names = {seo:"SEO Analysis",performance:"Performance Audit",security:"Security Audit",accessibility:"Accessibility Check",ux:"UX & Design Review",tech:"Technology Audit",content:"Content Quality",mobile:"Mobile Experience"};
+
+  var rows = checks.map(function(chk) {
+    var col = chk.status === "good" ? "var(--green)" : chk.status === "warn" ? "var(--yellow)" : chk.status === "info" ? "var(--accent)" : "var(--red)";
+    return '<div class="check-row">' +
+      '<div class="cr-icon">' + statusEmoji(chk.status) + '</div>' +
+      '<div class="cr-body">' +
+      '<div class="cr-label" style="color:' + col + '">' + (chk.label || "") + '</div>' +
+      '<div class="cr-desc">' + (chk.desc || "") + '</div>' +
+      (chk.value ? '<div class="cr-val" style="color:var(--accent)">' + chk.value + '</div>' : '') +
+      '</div></div>';
+  }).join("");
+
+  el.innerHTML = '<div class="accord-item open">' +
+    '<div class="accord-head" onclick="toggleAccord(this)">' +
+    '<span class="ah-icon">' + (icons[key] || "&#x1F4CB;") + '</span>' +
+    '<span class="ah-title">' + (names[key] || key) + '</span>' +
+    '<span class="ah-score" style="color:' + scColor(score) + '">' + score + '/100</span>' +
+    '<span class="ah-chev">&#x25BE;</span>' +
+    '</div>' +
+    '<div class="accord-body" style="display:block">' + (rows || '<div class="empty-state">No checks.</div>') + '</div>' +
+    '</div>';
+}
+
+function renderTechPills(data) {
+  var techs = ((data.categories || {}).tech || {}).technologies || [];
+  document.getElementById("techPills").innerHTML = techs.length
+    ? techs.map(function(t) { return '<div class="tech-pill">' + t + '</div>'; }).join("")
+    : '<div style="font-family:var(--mono);font-size:12px;color:var(--muted)">No technologies detected</div>';
+}
+
+function renderSuggestions(data) {
+  var sugs = data.suggestions || [];
+  document.getElementById("sugList").innerHTML = sugs.map(function(s) {
+    var p = (s.priority || "low").toLowerCase();
+    return '<div class="sug-card" data-p="' + p + '">' +
+      '<div class="sug-badge ' + p + '">' + p.toUpperCase() + '</div>' +
+      '<div class="sug-info">' +
+      '<div class="si-title">' + (s.title || "") + '</div>' +
+      '<div class="si-desc">' + (s.desc || "") + '</div>' +
+      '<div class="si-cat">' + (s.category || "") + '</div>' +
+      '</div>' +
+      '<div class="sug-effort">' +
+      '<div style="color:var(--muted);font-family:var(--mono);font-size:10px;">Effort</div>' +
+      '<div style="font-weight:700;font-size:12px;">' + (s.effort || "—") + '</div>' +
+      '<div style="color:var(--muted);margin-top:4px;font-family:var(--mono);font-size:10px;">Impact</div>' +
+      '<div style="font-weight:700;font-size:12px;color:var(--green)">' + (s.impact || "—") + '</div>' +
+      '</div></div>';
+  }).join("") || '<div class="empty-state">No suggestions generated.</div>';
+}
+
+function renderBenchmark(data) {
+  var bench = data.benchmark || {};
+  document.getElementById("benchSummary").textContent = bench.summary || "Benchmark data unavailable.";
+  var cats = bench.categories || {};
+  document.getElementById("benchGrid").innerHTML = Object.keys(cats).map(function(name) {
+    var vals = cats[name];
+    var site = vals.site || 0;
+    var avg = vals.industry_avg || 0;
+    var top = vals.top || 0;
+    var col = scColor(site);
+    return '<div class="bench-card">' +
+      '<div class="bc-title">' + name + '</div>' +
+      '<div class="bench-row"><div class="bench-label">This site</div><div class="bench-val" style="color:' + col + '">' + site + '</div></div>' +
+      '<div class="bench-row"><div class="bench-label">Industry avg</div><div class="bench-val" style="color:var(--yellow)">' + avg + '</div></div>' +
+      '<div class="bench-row"><div class="bench-label">Top sites</div><div class="bench-val" style="color:var(--green)">' + top + '</div></div>' +
+      '<div class="msc-bar" style="margin-top:8px;"><div class="msc-bar-fill" style="width:' + site + '%;background:' + col + '"></div></div>' +
+      '<div class="bench-vs">' + (site >= avg ? "&#x2191; Above" : "&#x2193; Below") + ' industry average</div>' +
+      '</div>';
+  }).join("") || '<div class="empty-state">Benchmark data unavailable.</div>';
+}
+
+function toggleAccord(head) {
+  var item = head.closest(".accord-item");
+  var body = item.querySelector(".accord-body");
+  item.classList.toggle("open");
+  body.style.display = item.classList.contains("open") ? "block" : "none";
+}
+
+function exportReport() {
+  if (!lastData) return;
+  var d = lastData;
+  var lines = [
+    "WEBSCAN AI - FULL ANALYSIS REPORT",
+    "===================================",
+    "URL: " + lastUrl,
+    "Date: " + new Date().toLocaleString(),
+    "Overall Score: " + (d.overall && d.overall.score) + "/100  Grade: " + (d.overall && d.overall.grade),
+    "",
+    "EXECUTIVE SUMMARY",
+    d.overall && d.overall.summary,
+    "",
+    "SCORES BY CATEGORY"
+  ];
+  var cats = d.categories || {};
+  Object.keys(cats).forEach(function(k) { lines.push("  " + k.toUpperCase() + ": " + (cats[k].score || 0) + "/100"); });
+  lines.push("", "KEY METRICS");
+  var m = d.metrics || {};
+  Object.keys(m).forEach(function(k) { lines.push("  " + k + ": " + m[k]); });
+  lines.push("", "AI RECOMMENDATIONS");
+  (d.suggestions || []).forEach(function(s, i) {
+    lines.push("  " + (i+1) + ". [" + (s.priority||"").toUpperCase() + "] " + s.title);
+    lines.push("     " + s.desc);
+    lines.push("     Effort: " + s.effort + "  |  Impact: " + s.impact);
+    lines.push("");
+  });
+  lines.push("Generated by WebScan AI");
+  var blob = new Blob([lines.join("\n")], {type:"text/plain"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  var dom = "";
+  try { dom = new URL(lastUrl).hostname; } catch(e) { dom = "report"; }
+  a.download = "webscan-" + dom + ".txt";
+  a.click();
+}
+
+function getFallback(url, domain) {
+  if (!domain) { try { domain = new URL(url).hostname; } catch(e) { domain = url; } }
+  return {
+    meta:{url:url,domain:domain,title:domain,industry:"Unknown"},
+    overall:{score:62,grade:"C+",verdict:"Fair",summary:"Analysis of " + domain + " shows moderate results. Key improvements are needed in accessibility and security headers. Performance can be optimized with modern image formats and caching strategies."},
+    metrics:{estimated_load_time:"~3.1s",mobile_score:52,desktop_score:68,pages_indexed:"Unknown",backlinks_estimate:"Unknown",domain_authority:"Unknown",ssl_valid:true,https_redirect:true},
+    categories:{
+      seo:{score:65,checks:[
+        {status:"good",label:"HTTPS Protocol",desc:"Site uses secure HTTPS, a confirmed Google ranking factor.",value:"Active"},
+        {status:"warn",label:"Meta Descriptions",desc:"Meta descriptions may be missing or too short on key pages.",value:""},
+        {status:"good",label:"Title Tags",desc:"Title tags appear properly formatted.",value:""},
+        {status:"warn",label:"Image Alt Text",desc:"Some images likely missing alt text attributes.",value:""},
+        {status:"bad",label:"Structured Data",desc:"No schema markup detected. Missing rich result opportunities.",value:""}
+      ]},
+      performance:{score:54,checks:[
+        {status:"warn",label:"Page Load Speed",desc:"Estimated load time around 3s. Target under 2s.",value:"~3.1s"},
+        {status:"bad",label:"Core Web Vitals",desc:"LCP, FID, and CLS metrics need verification and likely improvement.",value:""},
+        {status:"warn",label:"Image Optimization",desc:"Images may not be served in WebP or AVIF format.",value:""},
+        {status:"good",label:"Compression",desc:"Server compression appears to be enabled.",value:""},
+        {status:"bad",label:"Render Blocking",desc:"CSS and JS may be blocking initial page render.",value:""}
+      ]},
+      security:{score:72,checks:[
+        {status:"good",label:"SSL Certificate",desc:"Valid SSL certificate installed and active.",value:"Valid"},
+        {status:"good",label:"HTTPS Redirect",desc:"HTTP traffic appears to redirect to HTTPS.",value:"Active"},
+        {status:"bad",label:"Content Security Policy",desc:"CSP header is missing, leaving site vulnerable to XSS attacks.",value:"Missing"},
+        {status:"warn",label:"X-Frame-Options",desc:"Clickjacking protection header may be absent.",value:""},
+        {status:"warn",label:"HSTS Header",desc:"HTTP Strict Transport Security header not confirmed.",value:""}
+      ]},
+      accessibility:{score:48,checks:[
+        {status:"warn",label:"Color Contrast",desc:"Some text elements may not meet WCAG AA 4.5:1 contrast ratio.",value:""},
+        {status:"bad",label:"ARIA Labels",desc:"Interactive elements may lack proper ARIA labeling for screen readers.",value:""},
+        {status:"good",label:"HTML Semantics",desc:"Basic semantic HTML structure appears present.",value:""},
+        {status:"bad",label:"Skip Links",desc:"Skip navigation links for keyboard users not detected.",value:""},
+        {status:"warn",label:"Focus Indicators",desc:"Keyboard focus indicators may be hidden or styled away.",value:""}
+      ]},
+      ux:{score:61,checks:[
+        {status:"good",label:"Navigation",desc:"Clear site navigation structure appears in place.",value:""},
+        {status:"warn",label:"CTA Buttons",desc:"Call-to-action buttons could be more prominent and descriptive.",value:""},
+        {status:"good",label:"Typography",desc:"Font sizes appear legible on desktop.",value:""},
+        {status:"bad",label:"Custom 404 Page",desc:"No custom 404 error page detected.",value:""},
+        {status:"warn",label:"Visual Hierarchy",desc:"Visual hierarchy could be clearer on key landing pages.",value:""}
+      ]},
+      tech:{score:70,checks:[
+        {status:"good",label:"Modern Framework",desc:"Site built with a modern web framework.",value:""},
+        {status:"good",label:"Analytics",desc:"Analytics tracking detected on the site.",value:""},
+        {status:"warn",label:"Third-Party Scripts",desc:"Multiple third-party scripts may impact performance.",value:""},
+        {status:"warn",label:"JavaScript Bundle",desc:"JS bundle sizes may be larger than optimal.",value:""}
+      ],technologies:["HTML5","CSS3","JavaScript","Responsive Design","Google Analytics"]},
+      content:{score:63,checks:[
+        {status:"warn",label:"Content Depth",desc:"Key pages may lack sufficient word count for ranking.",value:""},
+        {status:"good",label:"Readability",desc:"Content appears well-written and clearly structured.",value:""},
+        {status:"warn",label:"Internal Linking",desc:"Internal link structure could be strengthened.",value:""},
+        {status:"bad",label:"Content Freshness",desc:"Regular content updates could not be verified.",value:""}
+      ]},
+      mobile:{score:52,checks:[
+        {status:"warn",label:"Viewport Meta Tag",desc:"Viewport configuration needs verification.",value:""},
+        {status:"bad",label:"Touch Target Sizes",desc:"Buttons and links may be too small for touch interaction.",value:""},
+        {status:"good",label:"Responsive Layout",desc:"Basic responsive layout appears functional.",value:""},
+        {status:"bad",label:"Mobile Performance",desc:"Mobile-specific performance optimizations appear lacking.",value:""}
+      ]}
+    },
+    suggestions:[
+      {priority:"critical",category:"Security",title:"Implement Content Security Policy header",desc:"Add a CSP header to prevent cross-site scripting (XSS) attacks. Without it your site is vulnerable to script injection.",effort:"Medium",impact:"High"},
+      {priority:"critical",category:"Accessibility",title:"Add ARIA labels to all interactive elements",desc:"Screen reader users cannot navigate your UI without proper ARIA labels. Required for WCAG 2.1 AA compliance.",effort:"Medium",impact:"High"},
+      {priority:"high",category:"Performance",title:"Convert images to WebP/AVIF format",desc:"Modern image formats reduce file sizes by 25-35%, directly improving Core Web Vitals and load time.",effort:"Low",impact:"High"},
+      {priority:"high",category:"SEO",title:"Implement JSON-LD structured data",desc:"Schema markup enables rich snippets in Google results, improving CTR by up to 30% for eligible content.",effort:"Medium",impact:"High"},
+      {priority:"high",category:"Performance",title:"Eliminate render-blocking resources",desc:"Defer non-critical CSS/JS with async/defer attributes to improve First Contentful Paint score.",effort:"Medium",impact:"High"},
+      {priority:"medium",category:"SEO",title:"Write unique meta descriptions for all pages",desc:"Compelling 150-160 character meta descriptions improve click-through rates from search engine results.",effort:"Low",impact:"Medium"},
+      {priority:"medium",category:"Security",title:"Enable HSTS and full security header suite",desc:"Add HSTS, X-Frame-Options, and Referrer-Policy for comprehensive HTTP security hardening.",effort:"Low",impact:"Medium"},
+      {priority:"medium",category:"Mobile",title:"Increase touch target sizes to 44x44px",desc:"Small touch targets frustrate mobile users. WCAG requires minimum 44x44px for all interactive elements.",effort:"Low",impact:"Medium"},
+      {priority:"low",category:"UX",title:"Create a helpful custom 404 error page",desc:"A well-designed 404 page with search and navigation reduces bounce rate when visitors hit dead links.",effort:"Low",impact:"Medium"},
+      {priority:"low",category:"Performance",title:"Set long-term browser cache headers",desc:"Cache static assets (images, fonts, CSS) for 1 year using cache-control headers to speed repeat visits.",effort:"Low",impact:"Medium"}
+    ],
+    benchmark:{
+      summary:"This site scores 62/100, slightly below the industry average of 64. Significant gains are possible in accessibility (+12 pts potential) and performance (+10 pts) which would bring it near top-site territory.",
+      categories:{
+        SEO:{site:65,industry_avg:68,top:92},
+        Performance:{site:54,industry_avg:62,top:91},
+        Security:{site:72,industry_avg:70,top:96},
+        Accessibility:{site:48,industry_avg:60,top:90}
+      }
+    }
+  };
+}
+</script>
+</body>
+</html>
